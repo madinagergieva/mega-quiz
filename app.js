@@ -8,8 +8,66 @@ let info,d,live=false,id=localStorage[storagePrefix+'player'],pin=localStorage[s
 
 function msg(t){$('notice').textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',3800)}
 window.onunhandledrejection=e=>msg(e.reason.message)
+let stopShow=()=>{}
+function winners(rows){
+ const top=rows.slice(0,3)
+ const crown='<svg class="crown" viewBox="0 0 80 50" aria-hidden="true"><path fill="#ffe19b" d="M7 15l18 11L40 4l15 22 18-11-8 25H15Z"/><path stroke="#ffbd50" stroke-width="5" stroke-linecap="round" d="M17 46H63"/><g fill="#fff1bc"><circle cx="7" cy="14" r="4"/><circle cx="73" cy="14" r="4"/><circle cx="40" cy="5" r="4"/></g></svg>'
+ return '<div class="stage"><div class="label">✦　Итоги квиза　✦</div><h2>С Новым годом, МЕГА!</h2><div class="winners">'+top.map((a,i)=>
+ '<article class="place p'+(i+1)+'" style="--delay:'+((top.length-i-1)*1.15+.2)+'s"><div class="portrait">'+(!i?crown:'')+faces[a.face]+'</div><div class="step"><span class="medal" aria-label="'+(i+1)+' место">'+(i+1)+'</span><div class="winner-name"><strong>'+E(a.name)+'</strong></div><span class="points">'+Number(a.score).toLocaleString('ru-RU')+'</span></div></article>').join('')+'</div></div>'
+}
+function celebrate(){
+ window.scrollTo(0,0)
+ const stage=document.querySelector('.winners')
+ const names=[...stage.querySelectorAll('.step strong')]
+ const align=()=>stage.style.setProperty('--name-h',Math.ceil(Math.max(0,...names.map(el=>el.offsetHeight)))+'px')
+ align()
+ const observer=window.ResizeObserver?new ResizeObserver(align):null
+ names.forEach(el=>observer?.observe(el))
+ stopShow=()=>observer?.disconnect()
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ if(!ctx||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ canvas.id='sky';canvas.setAttribute('aria-hidden','true');document.body.prepend(canvas)
+ let w,h,frame,last=performance.now(),time=0,next=0,k=0,sparks=[]
+ const resize=()=>{
+   const r=Math.min(devicePixelRatio,1.5)
+   w=innerWidth;h=innerHeight;canvas.width=w*r;canvas.height=h*r;ctx.setTransform(r,0,0,r,0,0)
+ }
+ resize();window.addEventListener('resize',resize)
+ function burst(x,y,color){
+   const size=Math.min(w*.29,h*.265,245)
+   for(let i=0;i<78;i++){
+     const a=i*2.4,v=size*(.35+Math.random()*.95)
+     sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.2+Math.random()*.8,age:0,color:i%4?color:'#fff6ce'})
+   }
+ }
+ function paint(now){
+   let dt=Math.min(.05,(now-last)/1000);last=now;time+=dt
+   ctx.clearRect(0,0,w,h)
+   if(time>=next&&time<12){
+     const x=k%2?.84:.16,y=.19+Math.random()*.115
+     burst(w*x,h*y,['#ffc44d','#5fffe6','#ffaf79','#ffe095','#9bbcff'][k%5])
+     if(k===4)burst(w*.75,h*.26,'#ffd768')
+     next+=k<5?.575:1.05;k++
+   }
+   ctx.globalCompositeOperation='lighter';ctx.lineCap='round'
+   sparks=sparks.filter(p=>p.age<p.life)
+   for(const p of sparks){
+     p.age+=dt;const drag=Math.exp(-1.35*dt)
+     p.vx*=drag;p.vy=p.vy*drag+65*dt;p.x+=p.vx*dt;p.y+=p.vy*dt
+     ctx.globalAlpha=Math.max(0,1-(p.age/p.life)**2)*(.8+.2*Math.sin(p.age*20+p.vx))
+     ctx.lineWidth=w<600?2:3;ctx.strokeStyle=p.color
+     ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.13,p.y-p.vy*.13);ctx.stroke()
+   }
+   if(sparks.length||time<12)frame=requestAnimationFrame(paint);else clearSky()
+ }
+ const clearSky=()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);canvas.remove()}
+ stopShow=()=>{observer?.disconnect();clearSky();stopShow=()=>{}}
+ frame=requestAnimationFrame(paint)
+}
+
 function page(body,actions=''){
- $('app').innerHTML=body;$('nav').innerHTML=actions+(info.admin?S('⛶ Экран','full()'):'')
+ stopShow()
+ $('app').innerHTML=body;$('nav').innerHTML=actions+(info.admin&&document.fullscreenEnabled?S('⛶ Экран','full()'):'')
 }
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}
 function snow(n,party=false){$('snow').innerHTML=Array.from({length:n},()=>'<i style="left:'+Math.random()*96+'%;animation-duration:'+(party?2+Math.random()*3:7+Math.random()*12)+'s;animation-delay:-'+Math.random()*10+'s;'+(party?'height:14px;width:7px;background:'+['coral','gold','white','#ace254'][Math.floor(Math.random()*4)]:'')+'"></i>').join('')}
@@ -71,11 +129,14 @@ function home(){
 }
 function join(){
  stopWatch();live=false;id='';localStorage.removeItem(storagePrefix+'player')
- page('<section class="panel stack" style="max-width:520px"><h2>Вход в игру</h2><input id="code" inputmode="numeric" placeholder="PIN комнаты" maxlength="6" value="'+E(location.hash.slice(1))+'"><input id="who" maxlength="24" placeholder="Ваше имя"><p>Выберите аватар</p><div class="row" id="faces"></div>'+B('Войти','enter()')+'</section>',S('Главная','home()'))
+ page('<section class="panel stack entry"><h2>Вход в игру</h2><input id="code" aria-label="PIN комнаты" enterkeyhint="next" inputmode="numeric" placeholder="PIN комнаты" maxlength="6" value="'+E(location.hash.slice(1))+'"><input id="who" aria-label="Ваше имя" autocomplete="nickname" maxlength="24" placeholder="Ваше имя"><p>Выберите аватар</p><div class="row" id="faces"></div>'+B('Войти','enter()')+'</section>',S('Главная','home()'))
  choose(0)
+ $("code").onkeydown=e=>{if(e.key==="Enter")$("who").focus()}
+ $("who").onkeydown=e=>{if(e.key==="Enter")e.target.blur()}
 }
 function choose(n){
 face=n
+if($("faces").children.length===faces.length){Array.from($("faces").children).forEach((el,i)=>el.setAttribute("aria-pressed",String(i===n)));return}
 $('faces').innerHTML=faces.map((f,i)=>`<button type="button" aria-label="${animals[i]}" aria-pressed="${i===face}" onclick="choose(${i})">${f}</button>`).join('')
 }
 async function enter(){
@@ -157,8 +218,8 @@ function draw(){
  }else if(h==='board'){
  html='<h2>Первая пятёрка</h2>'+table(d.rows.slice(0,5))+score+(host?'<div class="row">'+go('Назад','back','alt')+go(d.k+1===d.total?'К награждению':d.boundary?'Следующий раунд':'Следующий вопрос','next')+'</div>':'')
  }else if(h==='end'){
- info.active=false;snow(100,true)
- html='<h2>С Новым годом, МЕГА!</h2>'+score+'<div class="podium">'+d.rows.slice(0,3).map((a,i)=>'<div style="animation-delay:'+(2-i)*.95+'s"><h2>'+(i+1)+'</h2>'+faces[a.face]+' '+E(a.name)+'<h3>'+a.score+'</h3></div>').join('')+'</div>'+(host?'<div class="row">'+B('Скачать CSV','csv(d)')+A('Новая игра','home()')+'</div>':S('Выйти','join()'))+'<div class="grid">'+(d.awards||[]).map(([t,w],i)=>'<section class="panel" style="animation-delay:'+(3+i*.4)+'s"><b>✦ '+t+'</b><h3>'+E(w)+'</h3></section>').join('')+'</div>'+table(d.rows)
+ info.active=false
+ html=winners(d.rows)+score+(host?'<div class="row">'+B('Скачать CSV','csv(d)')+A('Новая игра','home()')+'</div>':S('Выйти','join()'))+'<div class="grid">'+(d.awards||[]).map(([t,w],i)=>'<section class="panel" style="animation-delay:'+(3+i*.4)+'s"><b>✦ '+t+'</b><h3>'+E(w)+'</h3></section>').join('')+'</div><h3>Все результаты</h3>'+table(d.rows)
  }else{
  const result=h==='result',playing=h==='ask'
  if(playing&&host&&$('playing')?.dataset.k===String(d.k)){$('answered').textContent=count;return}
@@ -171,7 +232,8 @@ function draw(){
  html+='<div class="row">'+(result?(!d.boundary?go('Топ-5','board','alt'):'')+go(d.boundary?'Итоги раунда':'Следующий вопрос','next'):h==='closed'?go('Показать ответ','show'):go(playing?'Пауза':'Продолжить',playing?'pause':'resume','alt')+go('Закрыть ответы','stop'))+'</div>'
  }else html+=(result?'<h3>'+(m.pick===null?'Нет ответа':phrases[+(m.pick===d.i)][Math.floor(Math.random()*5)])+' · '+(m.gain>0?'+':'')+m.gain+'</h3>':m.pick!==null?'Ответ принят':h==='closed'?'Время вышло':'')+score
  }
- page('<section class="panel stack game">'+html+'</section>',nav);timer()
+ page('<section class="panel stack game'+(h==='end'?' final':'')+'">'+html+'</section>',nav);timer()
+ if(h==='end')celebrate()
 }
 init()
 function download(name,data,type){
