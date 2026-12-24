@@ -1,8 +1,8 @@
 @font-face{font-family:P;src:url(panton-regular.otf)}@font-face{font-family:P;src:url(panton-bold.otf);font-weight:bold}
 *{box-sizing:border-box}body{margin:0;color:#fff9e8;background:#063f46;font:clamp(18px,1.55vw,32px)/1.24 P,Arial,sans-serif;text-align:center;--gold:#ffda8d;--lime:#aed863}
 body:before,#snow{content:'';position:fixed;inset:0;pointer-events:none;z-index:-2}
-#snow{z-index:-1;background:none;overflow:hidden}#snow i{position:absolute;background:white;width:4px;height:4px;border-radius:50%;opacity:.55;animation:fall linear infinite}
-@keyframes fall{from{transform:translateY(-5vh)}to{transform:translate(50px,103vh)}}
+#snow{z-index:-1;background:none;overflow:hidden}#snow i{position:absolute;top:0;background:white;box-shadow:0 0 4px #effaff88;border-radius:50%;opacity:.55;animation:fall linear infinite}
+@keyframes fall{from{transform:translateY(-5vh)}to{transform:translate(var(--wind),103vh)}}
 header,nav,.row,.pair,main,.stack{display:flex;align-items:center;justify-content:center;gap:.65em;flex-wrap:wrap}
 header{padding:2vh 0 1vh;position:relative}#logo{width:clamp(100px,9vw,180px)}nav{position:absolute;right:2vw;top:2vh}
 button,input,textarea,select,.btn{font:inherit;border:0;border-radius:.72em;padding:.68em 1.15em;max-width:100%;min-height:44px}
@@ -206,3 +206,6 @@ body:has(.final) #snow{display:none}
 }
 
 .winner-name{width:100%;height:var(--name-h,auto);display:grid;place-items:center;grid-template-columns:minmax(0,1fr)}
+
+body:not(:has(.hero)) #snow i:nth-child(n+36){display:none}
+@media(prefers-reduced-motion:reduce){#snow{display:none}}

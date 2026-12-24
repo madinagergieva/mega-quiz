@@ -70,8 +70,15 @@ function page(body,actions=''){
  $('app').innerHTML=body;$('nav').innerHTML=actions+(info.admin&&document.fullscreenEnabled?S('⛶ Экран','full()'):'')
 }
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}
-function snow(n,party=false){$('snow').innerHTML=Array.from({length:n},()=>'<i style="left:'+Math.random()*96+'%;animation-duration:'+(party?2+Math.random()*3:7+Math.random()*12)+'s;animation-delay:-'+Math.random()*10+'s;'+(party?'height:14px;width:7px;background:'+['coral','gold','white','#ace254'][Math.floor(Math.random()*4)]:'')+'"></i>').join('')}
-snow(35)
+function snow(){
+ const count=Math.max(100,Math.min(260,Math.round(innerWidth*innerHeight/4200)))
+ $('snow').innerHTML=Array.from({length:count},(_,i)=>{
+   const depth=Math.random(),size=1.5+4.3*depth**2
+   const duration=16-10*depth+Math.random()*3
+   return `<i style="left:${Math.random()*100}%;width:${size}px;height:${size}px;opacity:${.35+depth*.55};--wind:${Math.random()*110-35}px;animation-duration:${duration}s;animation-delay:-${duration*i/count}s"></i>`
+ }).join('')
+}
+snow()
 let db,channel,connected=false,lastPoll=0
 const links=new Map()
 async function signed(path){
@@ -121,8 +128,8 @@ async function signIn(){
 }
 async function logout(){await db.auth.signOut({scope:'local'});location.hash='';location.reload()}
 function home(){
- stopWatch();live=false;seq++;d=null;sessionStorage.play='';snow(35)
- const title=E(info.title).replace(', или ', ',<em>или ')
+ stopWatch();live=false;seq++;d=null;sessionStorage.play=''
+ const title=E(info.title).replace('или С лёгким паром','или с лёгким паром').replace(', или ', ',<em>или ')
  page('<section class="stack hero"><p class="label">✦　 Новогодний квиз　 ✦</p><h1>'+title+(title.includes('<em>')?'</em>':'')+'</h1><div class="row">'+
  (info.admin?(info.active?B('Продолжить игру','resume()'):'')+B('Создать игру','create()'):B('Присоединиться','join()')+A('Создать игру','login()'))+
  '</div></section>',info.admin?S('Редактор','edit()')+S('Выйти','logout()'):'')
