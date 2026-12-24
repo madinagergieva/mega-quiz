@@ -1,7 +1,8 @@
 function check(ok,message){if(!ok)throw Error(message)}
 const $=id=>document.getElementById(id), E=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const B=(t,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+t+'</button>', A=(t,fn)=>B(t,fn,'alt'), S=(t,fn)=>B(t,fn,'small')
-const go=(t,op,c='')=>B(t,"run('"+op+"')",c), faces=['🎄','⛄','🎁','🦌','🎅','🧤','🐧','❄️']
+const go=(t,op,c='')=>B(t,"run('"+op+"')",c), animals=['Хамелеон','Кот','Сова','Енот','Медведь','Лиса','Кролик','Пингвин']
+const faces=animals.map((name,i)=>`<span class="doctor doc${i<4?1:2}" role="img" aria-label="${name}" title="${name}" style="background-position:${i%2*100}% ${Math.floor(i/2)%2*100}%"></span>`)
 const storagePrefix=location.pathname+':mega:'
 let info,d,live=false,id=localStorage[storagePrefix+'player'],pin=localStorage[storagePrefix+'pin'],offset=0,face=0,muted=false,ip=0,noticeTimer,bank,historyList=[],r=0,j=0,drag,seq=0,pending=false
 
@@ -73,7 +74,10 @@ function join(){
  page('<section class="panel stack" style="max-width:520px"><h2>Вход в игру</h2><input id="code" inputmode="numeric" placeholder="PIN комнаты" maxlength="6" value="'+E(location.hash.slice(1))+'"><input id="who" maxlength="24" placeholder="Ваше имя"><p>Выберите аватар</p><div class="row" id="faces"></div>'+B('Войти','enter()')+'</section>',S('Главная','home()'))
  choose(0)
 }
-function choose(n){face=n;$('faces').innerHTML=faces.map((f,i)=>B(f,'choose('+i+')',i===face?'':'alt')).join('')}
+function choose(n){
+face=n
+$('faces').innerHTML=faces.map((f,i)=>`<button type="button" aria-label="${animals[i]}" aria-pressed="${i===face}" onclick="choose(${i})">${f}</button>`).join('')
+}
 async function enter(){
  if(pending)return
  pending=true
